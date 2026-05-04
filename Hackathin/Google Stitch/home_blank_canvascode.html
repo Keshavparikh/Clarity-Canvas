@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clarity Canvas - Blank Canvas</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=Lora:wght@400&amp;family=Newsreader:wght@500&amp;family=Space+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-surface": "#1b1b1c",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed-variant": "#544434",
+                      "on-secondary": "#ffffff",
+                      "surface-dim": "#dcd9da",
+                      "on-secondary-fixed": "#181c20",
+                      "secondary-fixed-dim": "#c4c7cb",
+                      "on-secondary-container": "#616569",
+                      "on-tertiary-container": "#af9a86",
+                      "secondary-container": "#e0e3e8",
+                      "on-surface-variant": "#44474b",
+                      "error": "#ba1a1a",
+                      "error-container": "#ffdad6",
+                      "surface": "#fbf9f9",
+                      "surface-container-highest": "#e4e2e2",
+                      "on-error-container": "#93000a",
+                      "primary": "#172129",
+                      "surface-variant": "#e4e2e2",
+                      "surface-container": "#f0edee",
+                      "surface-container-low": "#f6f3f3",
+                      "on-primary-container": "#949faa",
+                      "outline-variant": "#c4c6cb",
+                      "primary-fixed-dim": "#bdc8d3",
+                      "tertiary-container": "#413223",
+                      "surface-bright": "#fbf9f9",
+                      "inverse-surface": "#303031",
+                      "background": "#fbf9f9",
+                      "on-tertiary-fixed": "#26190c",
+                      "on-tertiary": "#ffffff",
+                      "secondary-fixed": "#e0e3e8",
+                      "on-primary-fixed-variant": "#3e4851",
+                      "on-secondary-fixed-variant": "#43474b",
+                      "outline": "#74777b",
+                      "surface-container-lowest": "#ffffff",
+                      "inverse-primary": "#bdc8d3",
+                      "tertiary-fixed-dim": "#dac2ad",
+                      "tertiary-fixed": "#f7dec8",
+                      "inverse-on-surface": "#f3f0f0",
+                      "on-background": "#1b1b1c",
+                      "surface-container-high": "#eae7e8",
+                      "tertiary": "#2a1d0f",
+                      "secondary": "#5b5f63",
+                      "primary-fixed": "#d9e4ef",
+                      "on-error": "#ffffff",
+                      "primary-container": "#2c363f",
+                      "surface-tint": "#556069",
+                      "on-primary-fixed": "#131d25"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "page-margin-top": "80px",
+                      "page-margin-right": "320px",
+                      "page-margin-left": "120px",
+                      "section-gap": "64px",
+                      "paragraph-gap": "32px",
+                      "inline-gap": "12px"
+              },
+              "fontFamily": {
+                      "jargon-text": [
+                              "Space Mono"
+                      ],
+                      "h1": [
+                              "Newsreader"
+                      ],
+                      "marginalia": [
+                              "Inter"
+                      ],
+                      "body-main": [
+                              "Lora"
+                      ],
+                      "caption": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "jargon-text": [
+                              "18px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "h1": [
+                              "32px",
+                              {
+                                      "lineHeight": "1.3",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "marginalia": [
+                              "13px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-main": [
+                              "20px",
+                              {
+                                      "lineHeight": "1.6",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "caption": [
+                              "13px",
+                              {
+                                      "lineHeight": "1.4",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        body {
+            background-color: #fbf9f9; /* background */
+            color: #1b1b1c; /* on-background */
+        }
+        
+        /* Remove default outlines from form elements for this minimalist approach */
+        input:focus, textarea:focus {
+            outline: none;
+            box-shadow: none;
+        }
+
+        /* Auto-resizing textarea basic setup */
+        textarea {
+            resize: none;
+            overflow: hidden;
+            min-height: 150px;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen relative flex flex-col">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-12 h-20 bg-[#FDFCFB] dark:bg-[#1A1A1A] text-[#2C363F] dark:text-[#EAEAEA] font-serif font-normal text-lg tracking-tight border-b border-[#2C363F] dark:border-[#D1D1CC]">
+<div class="text-2xl font-serif italic text-[#2C363F] dark:text-white">Clarity Canvas</div>
+<nav class="hidden md:flex space-x-8">
+<a class="text-[#2C363F] dark:text-white border-b-2 border-[#2C363F] pb-1 hover:text-[#2C363F] transition-colors" href="#">Drafts</a>
+<a class="text-[#D1D1CC] dark:text-gray-500 hover:text-[#2C363F] transition-colors" href="#">Archive</a>
+<a class="text-[#D1D1CC] dark:text-gray-500 hover:text-[#2C363F] transition-colors" href="#">Library</a>
+</nav>
+<div class="flex space-x-6">
+<button aria-label="settings" class="hover:text-[#2C363F] transition-colors opacity-70">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button aria-label="account_circle" class="hover:text-[#2C363F] transition-colors opacity-70">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace Container -->
+<main class="flex-1 mt-page-margin-top mr-page-margin-right ml-page-margin-left pt-section-gap relative">
+<!-- Center Column (Max 2XL) -->
+<article class="max-w-2xl mx-auto flex flex-col gap-paragraph-gap h-full">
+<section class="flex flex-col gap-4 flex-1">
+<input class="w-full bg-transparent border-none p-0 font-h1 text-h1 text-on-surface placeholder:text-outline-variant focus:ring-0" placeholder="Name the concept..." type="text"/>
+<textarea class="w-full flex-1 bg-transparent border-none p-0 font-body-main text-body-main text-on-surface placeholder:text-outline-variant focus:ring-0" placeholder="Explain it simply..."></textarea>
+</section>
+<!-- Bottom Left Constraint Counter -->
+<footer class="mt-auto pb-12">
+<p class="font-marginalia text-marginalia text-outline">0 / 3 sentences</p>
+</footer>
+</article>
+</main>
+<!-- SideNavBar (The Gutter) -->
+<aside class="fixed right-0 top-20 bottom-0 w-[320px] flex flex-col pt-12 bg-transparent text-[#2C363F] dark:text-[#EAEAEA] font-sans text-xs uppercase tracking-widest border-l border-[#D1D1CC] dark:border-gray-800 transition-all duration-300">
+<div class="px-8 pb-8">
+<h2 class="font-h1 text-h1 text-on-surface normal-case tracking-normal mb-2">The Gutter</h2>
+<p class="font-marginalia text-marginalia text-outline normal-case tracking-normal">AI Insights &amp; Marginalia</p>
+</div>
+<nav class="flex flex-col space-y-6 px-8 flex-1">
+<a class="flex items-center justify-between text-[#2C363F] font-bold border-r-2 border-[#2C363F] pr-4 hover:text-[#2C363F] group" href="#">
+<span>Workspace</span>
+<span class="material-symbols-outlined text-base group-hover:opacity-100 opacity-70 transition-opacity">edit_note</span>
+</a>
+<a class="flex items-center justify-between text-[#D1D1CC] pr-4 hover:text-[#2C363F] group" href="#">
+<span>Annotations</span>
+<span class="material-symbols-outlined text-base opacity-70 group-hover:opacity-100 transition-opacity">auto_awesome</span>
+</a>
+<a class="flex items-center justify-between text-[#D1D1CC] pr-4 hover:text-[#2C363F] group" href="#">
+<span>History</span>
+<span class="material-symbols-outlined text-base opacity-70 group-hover:opacity-100 transition-opacity">archive</span>
+</a>
+<a class="flex items-center justify-between text-[#D1D1CC] pr-4 hover:text-[#2C363F] group" href="#">
+<span>Settings</span>
+<span class="material-symbols-outlined text-base opacity-70 group-hover:opacity-100 transition-opacity">tune</span>
+</a>
+</nav>
+<!-- Empty Marginalia Area for this state -->
+<div class="px-8 pb-12 pt-8 border-t border-[#D1D1CC] dark:border-gray-800 mt-auto">
+<p class="font-caption text-caption text-outline italic normal-case tracking-normal text-center">Start typing to generate insights...</p>
+</div>
+</aside>
+</body></html>
