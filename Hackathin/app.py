@@ -42,7 +42,7 @@ def analyze_text():
         {"type": "suggestion", "content": "Consider making this more concise."},
         {"type": "insight", "content": "The tone is very professional."}
     ]
-    
+    #comment
     return jsonify({"insights": insights, "status": "success"})
 
 @app.route('/api/save', methods=['POST'])
