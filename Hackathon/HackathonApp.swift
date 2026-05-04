@@ -1,8 +1,6 @@
 //
 //  HackathonApp.swift
-//  Hackathon
-//
-//  Created by Keshav Parikh on 5/3/26.
+//  Syllabus Survivor
 //
 
 import SwiftUI
