@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block gutter_content %}
+<div class="flex flex-col gap-6">
+    <div class="p-5 border border-[#D1D1CC] dark:border-gray-800 bg-white dark:bg-[#1A1A1A] italic text-sm text-[#2C363F] dark:text-gray-400 leading-relaxed shadow-sm">
+        <p>Your preferences are applied across the entire clarity canvas. Customizing the environment helps maintain focus.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto pb-32">
+    <header class="mb-12 border-b border-[#2C363F] dark:border-white pb-6 animate-slide-down">
+        <h1 class="font-h1 text-5xl text-on-surface dark:text-white">Settings</h1>
+    </header>
+
+    <div class="flex flex-col gap-12">
+        <!-- Constraints Section -->
+        <section class="flex flex-col gap-6 opacity-0 animate-slide-up stagger-1">
+            <h3 class="font-marginalia uppercase tracking-widest text-outline dark:text-gray-500 text-[11px] font-bold">Drafting Constraints</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <label class="flex flex-col gap-2 p-4 border border-[#D1D1CC] dark:border-gray-800 cursor-pointer hover:border-primary dark:hover:border-white transition-all group hover-lift">
+                    <input type="radio" name="constraint" checked class="hidden">
+                    <span class="font-body-main text-lg text-on-surface dark:text-gray-300 group-hover:text-primary dark:group-hover:text-white transition-colors">Strict</span>
+                    <span class="font-caption text-[10px] text-outline uppercase tracking-widest">3 Sentences</span>
+                </label>
+                <label class="flex flex-col gap-2 p-4 border border-[#D1D1CC] dark:border-gray-800 cursor-pointer hover:border-primary dark:hover:border-white transition-all group opacity-50 hover-lift">
+                    <input type="radio" name="constraint" class="hidden">
+                    <span class="font-body-main text-lg text-on-surface dark:text-gray-300 group-hover:text-primary dark:group-hover:text-white transition-colors">Lenient</span>
+                    <span class="font-caption text-[10px] text-outline uppercase tracking-widest">5 Sentences</span>
+                </label>
+                <label class="flex flex-col gap-2 p-4 border border-[#D1D1CC] dark:border-gray-800 cursor-pointer hover:border-primary dark:hover:border-white transition-all group opacity-50 hover-lift">
+                    <input type="radio" name="constraint" class="hidden">
+                    <span class="font-body-main text-lg text-on-surface dark:text-gray-300 group-hover:text-primary dark:group-hover:text-white transition-colors">Off</span>
+                    <span class="font-caption text-[10px] text-outline uppercase tracking-widest">No limits</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Environment Section -->
+        <section class="flex flex-col gap-6 opacity-0 animate-slide-up stagger-2">
+            <h3 class="font-marginalia uppercase tracking-widest text-outline dark:text-gray-500 text-[11px] font-bold">Cognitive Environment</h3>
+            <div class="flex flex-col gap-4">
+                <label class="flex items-center justify-between p-4 border border-[#D1D1CC] dark:border-gray-800 cursor-pointer group hover-lift">
+                    <div class="flex flex-col">
+                        <span class="font-body-main text-on-surface dark:text-white">AI Socratic Mentor</span>
+                        <span class="font-caption text-[10px] text-outline uppercase">Enable real-time insights in the gutter</span>
+                    </div>
+                    <div class="w-10 h-5 bg-primary dark:bg-white rounded-full relative">
+                        <div class="absolute right-1 top-1 w-3 h-3 bg-white dark:bg-primary rounded-full"></div>
+                    </div>
+                </label>
+            </div>
+        </section>
+
+        <!-- API Configuration -->
+        <section class="p-8 border border-[#2C363F] dark:border-white bg-[#FDFCFB] dark:bg-[#1A1A1A] opacity-0 animate-slide-up stagger-3">
+            <h3 class="font-h1 text-2xl text-on-surface dark:text-white mb-6">Integration</h3>
+            <div class="flex flex-col gap-6">
+                <div class="flex flex-col gap-2">
+                    <label class="font-caption text-[10px] uppercase tracking-widest text-outline dark:text-gray-500">Gemini API Key</label>
+                    <input type="password" placeholder="AIza..." 
+                           class="w-full bg-transparent border-b border-[#2C363F] dark:border-white py-3 font-jargon-text text-lg focus:outline-none focus:border-b-2 transition-all">
+                </div>
+                <button class="mt-4 px-8 py-3 bg-primary dark:bg-white text-white dark:text-primary font-bold font-marginalia text-xs uppercase tracking-widest hover:opacity-90 transition-all hover-lift active:scale-95">
+                    Update Configuration
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

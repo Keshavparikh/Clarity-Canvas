@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex flex-col items-center justify-center animate-slide-up">
+    <div class="w-full max-w-md p-12 bg-white dark:bg-[#1A1A1A] border border-[#D1D1CC] dark:border-gray-800 shadow-xl transition-colors">
+        <header class="mb-12 text-center">
+            <div class="text-4xl font-serif italic text-[#2C363F] dark:text-white mb-4">Clarity Canvas</div>
+            <p class="font-marginalia text-xs uppercase tracking-[0.2em] text-outline dark:text-gray-500">Join the Socratic Engine</p>
+        </header>
+
+        {% if error %}
+        <div class="mb-8 p-4 border border-error/20 bg-error/5 text-error text-sm font-marginalia text-center">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/register" method="POST" class="flex flex-col gap-6">
+            <div class="flex flex-col gap-2">
+                <label class="font-caption text-[10px] uppercase tracking-widest text-outline dark:text-gray-500">Choose Username</label>
+                <input type="text" name="username" required 
+                       class="w-full p-3 border border-[#D1D1CC] dark:border-gray-800 bg-transparent dark:text-white font-body-main focus:border-[#2C363F] dark:focus:border-white transition-colors outline-none ring-0">
+            </div>
+            
+            <div class="flex flex-col gap-2">
+                <label class="font-caption text-[10px] uppercase tracking-widest text-outline dark:text-gray-500">Secure Password</label>
+                <input type="password" name="password" required 
+                       class="w-full p-3 border border-[#D1D1CC] dark:border-gray-800 bg-transparent dark:text-white font-body-main focus:border-[#2C363F] dark:focus:border-white transition-colors outline-none ring-0">
+            </div>
+
+            <button type="submit" 
+                    class="mt-4 w-full py-4 bg-primary dark:bg-white text-white dark:text-primary font-bold font-marginalia text-xs uppercase tracking-[0.2em] shadow-lg hover:opacity-90 transition-all hover-lift active:scale-[0.98]">
+                Create Account
+            </button>
+        </form>
+
+        <footer class="mt-12 text-center">
+            <p class="font-marginalia text-sm text-outline dark:text-gray-500">
+                Already have an account? <a href="/login" class="text-primary dark:text-white underline underline-offset-4 font-bold">Sign in here</a>
+            </p>
+        </footer>
+    </div>
+    
+    <p class="mt-12 font-caption text-[10px] uppercase tracking-[0.3em] text-outline opacity-40">Precision in Thought and Design</p>
+</div>
+{% endblock %}
