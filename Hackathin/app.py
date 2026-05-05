@@ -248,4 +248,4 @@ def save_document():
     return jsonify({"status": "saved", "id": doc_id})
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=6969)
+    app.run(debug=True, host='0.0.0.0', port=6741)
