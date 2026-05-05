@@ -104,6 +104,26 @@
     let historyData = [];
     let currentDocId = null;
 
+    function parseMarkdownWithMath(text) {
+        if (!text) return "";
+        let mathBlocks = [];
+        
+        // Save MathJax blocks to prevent markdown parser from mangling them (e.g. converting _ to <em>)
+        text = text.replace(/\$\$([\s\S]*?)\$\$/g, (m) => { mathBlocks.push(m); return `MATHBLOCKPLACEHOLDER${mathBlocks.length-1}Q`; });
+        text = text.replace(/\\\[([\s\S]*?)\\\]/g, (m) => { mathBlocks.push(m); return `MATHBLOCKPLACEHOLDER${mathBlocks.length-1}Q`; });
+        text = text.replace(/\$([\s\S]*?)\$/g, (m) => { mathBlocks.push(m); return `MATHBLOCKPLACEHOLDER${mathBlocks.length-1}Q`; });
+        text = text.replace(/\\\(([\s\S]*?)\\\)/g, (m) => { mathBlocks.push(m); return `MATHBLOCKPLACEHOLDER${mathBlocks.length-1}Q`; });
+
+        let html = window.marked ? marked.parse(text) : text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+        // Restore MathJax blocks
+        mathBlocks.forEach((math, i) => {
+            html = html.replace(`MATHBLOCKPLACEHOLDER${i}Q`, math);
+        });
+        
+        return html;
+    }
+
     reviewBtn.addEventListener('click', () => {
         if (currentDocId) {
             window.location.href = `/processing?doc_id=${currentDocId}`;
@@ -189,12 +209,12 @@
                     // Main question in the gutter
                     const insightDiv = document.createElement('div');
                     insightDiv.className = 'p-5 border border-[#D1D1CC] dark:border-gray-700 bg-white dark:bg-[#1A1A1A] relative animate-fade-in mb-4 group hover:border-[#2C363F] dark:hover:border-white transition-all shadow-sm';
-                    const formattedQuestion = (data.main_question || data.reply).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    const formattedQuestion = parseMarkdownWithMath(data.main_question || data.reply);
 
                     insightDiv.innerHTML = `
-                        <p class="font-body-main italic text-[17px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed">
+                        <div class="font-body-main italic text-[17px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed prose prose-sm dark:prose-invert">
                             ${formattedQuestion}
-                        </p>
+                        </div>
                         <div class="mt-4 flex items-center justify-between">
                             <span class="font-caption text-[11px] uppercase tracking-widest text-outline dark:text-gray-500">AI Inquiry</span>
                             <span class="material-symbols-outlined text-outline dark:text-gray-500 text-sm">auto_awesome</span>
@@ -207,16 +227,16 @@
                     // Full response in the main area
                     const responseDiv = document.createElement('div');
                     responseDiv.className = 'p-6 bg-surface-container-lowest dark:bg-[#252525] border border-[#D1D1CC] dark:border-gray-700 shadow-sm animate-fade-in rounded-sm';
-                    const formattedReply = data.reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    const formattedReply = parseMarkdownWithMath(data.reply);
                     
                     responseDiv.innerHTML = `
                         <div class="flex items-center gap-2 mb-3">
                             <span class="material-symbols-outlined text-sage-green text-sm">auto_awesome</span>
                             <span class="font-caption text-[11px] uppercase tracking-widest text-outline dark:text-gray-500">AI Mentor</span>
                         </div>
-                        <p class="font-body-main text-[18px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed">
+                        <div class="font-body-main text-[18px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed prose prose-lg dark:prose-invert max-w-none">
                             ${formattedReply}
-                        </p>
+                        </div>
                     `;
                     document.getElementById('main-response-area').appendChild(responseDiv);
                     

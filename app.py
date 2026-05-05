@@ -221,7 +221,7 @@ After several interaction turns, summarize what the user understands well, what 
 
 IMPORTANT: You MUST return a valid JSON object with EXACTLY two keys:
 1. "main_question": A single, concise question summarizing your main inquiry or challenge (1-2 sentences max).
-2. "full_response": Your complete response, including any context, observations, and the question itself. Format using Markdown and LaTeX (e.g. $dx/dt$).
+2. "full_response": Your complete response, including any context, observations, and the question itself. Format using Markdown and LaTeX. IMPORTANT: Use $...$ for inline math and do NOT put newlines around inline math. Never use $$...$$ for simple variables or inline equations.
 """
 
     db = get_db()
