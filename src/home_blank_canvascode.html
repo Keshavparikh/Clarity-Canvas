@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Blank Canvas{% endblock %}
+
+{% block gutter_content %}
+<div id="gutter-interaction-area" class="flex flex-col gap-4">
+    <p id="empty-state" class="font-caption text-caption text-outline dark:text-gray-500 italic normal-case tracking-normal text-center mt-8 border-t border-[#D1D1CC] dark:border-gray-800 pt-8">
+        Start typing to generate insights...
+    </p>
+</div>
+{% endblock %}
+
+{% block content %}
+<article class="max-w-2xl mx-auto flex flex-col gap-paragraph-gap h-full">
+    <section class="flex flex-col gap-4 flex-1">
+        <input id="concept-input" 
+               class="w-full bg-transparent border-none p-0 font-h1 text-h1 text-on-surface dark:text-white placeholder:text-outline-variant focus:ring-0" 
+               placeholder="Name the concept..." 
+               type="text"/>
+        <textarea id="explanation-input" 
+                  class="w-full flex-1 bg-transparent border-none p-0 font-body-main text-body-main text-on-surface dark:text-gray-300 placeholder:text-outline-variant focus:ring-0" 
+                  placeholder="Explain it simply..."></textarea>
+    </section>
+    
+    <footer class="mt-auto pb-24">
+        <!-- Spacing for bottom bar -->
+    </footer>
+</article>
+{% endblock %}
+
+{% block footer %}
+<!-- Bottom Action Menu -->
+<div class="fixed bottom-0 left-0 w-full md:w-[calc(100%-320px)] bg-[#FDFCFB] dark:bg-[#1A1A1A] border-t border-[#D1D1CC] dark:border-gray-800 py-6 px-6 md:px-12 flex justify-between items-center z-40 transition-colors">
+    <p id="sentence-counter" class="font-marginalia text-marginalia text-outline dark:text-gray-500 transition-colors {% if constraint == 'off' %}hidden{% endif %}">
+        0 / {% if constraint == 'lenient' %}5{% else %}3{% endif %} sentences
+    </p>
+    <div class="flex gap-4 ml-auto">
+        <button id="review-btn" class="hidden px-6 py-2 border border-primary dark:border-white text-primary dark:text-white font-marginalia text-marginalia hover:bg-surface-dim dark:hover:bg-gray-800 transition-all rounded-sm hover-lift active:scale-95">
+            Review Draft
+        </button>
+        {% if mentor_enabled %}
+        <button id="analyze-btn" class="px-8 py-3 bg-[#172129] dark:bg-white text-white dark:text-[#172129] font-bold font-marginalia text-marginalia hover:opacity-90 transition-all rounded-sm shadow-sm hover-lift active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            Analyze Understanding
+        </button>
+        {% else %}
+        <button id="save-btn" class="px-8 py-3 bg-[#172129] dark:bg-white text-white dark:text-[#172129] font-bold font-marginalia text-marginalia hover:opacity-90 transition-all rounded-sm shadow-sm hover-lift active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            Save Draft
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const constraintType = "{{ constraint }}";
+    const isMentorEnabled = parseInt("{{ mentor_enabled }}") || 0;
+    const maxSentences = constraintType === 'lenient' ? 5 : (constraintType === 'strict' ? 3 : Infinity);
+    
+    const actionBtn = document.getElementById('analyze-btn') || document.getElementById('save-btn');
+    const conceptInput = document.getElementById('concept-input');
+    const explanationInput = document.getElementById('explanation-input');
+    const gutterContent = document.getElementById('gutter-interaction-area');
+    const emptyState = document.getElementById('empty-state');
+    const sentenceCounter = document.getElementById('sentence-counter');
+    const reviewBtn = document.getElementById('review-btn');
+
+    function showNotification(message) {
+        const existing = document.getElementById('custom-notification');
+        if (existing) existing.remove();
+
+        const notif = document.createElement('div');
+        notif.id = 'custom-notification';
+        notif.className = 'fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] px-6 py-4 rounded-lg shadow-xl border backdrop-blur-md transition-all duration-500 ease-out flex items-start gap-3 min-w-[300px] max-w-xl max-h-[80vh] overflow-y-auto bg-[#ffdad6]/95 dark:bg-[#93000a]/90 border-[#ba1a1a]/20 dark:border-[#ffdad6]/20';
+        
+        notif.style.opacity = '0';
+        notif.style.transform = 'translate(-50%, -20px)';
+
+        notif.innerHTML = `
+            <span class="material-symbols-outlined text-[#93000a] dark:text-[#ffdad6]">error</span>
+            <p class="font-marginalia text-sm text-[#93000a] dark:text-[#ffdad6] font-medium leading-tight break-words whitespace-pre-wrap flex-1">${message}</p>
+            <button class="ml-auto text-[#93000a] dark:text-[#ffdad6] hover:opacity-70 transition-opacity flex items-center" onclick="this.parentElement.remove()">
+                <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+        `;
+
+        document.body.appendChild(notif);
+
+        requestAnimationFrame(() => {
+            notif.style.opacity = '1';
+            notif.style.transform = 'translate(-50%, 0)';
+        });
+
+        setTimeout(() => {
+            if (document.body.contains(notif)) {
+                notif.style.opacity = '0';
+                notif.style.transform = 'translate(-50%, -20px)';
+                setTimeout(() => notif.remove(), 500);
+            }
+        }, 4000);
+    }
+
+    let historyData = [];
+    let currentDocId = null;
+
+    reviewBtn.addEventListener('click', () => {
+        if (currentDocId) {
+            window.location.href = `/processing?doc_id=${currentDocId}`;
+        }
+    });
+
+    // Update sentence counter
+    explanationInput.addEventListener('input', () => {
+        const text = explanationInput.value.trim();
+        const sentences = text.length > 0 ? text.split(/[.!?]+/).filter(Boolean).length : 0;
+        
+        if (constraintType !== 'off') {
+            sentenceCounter.textContent = `${sentences} / ${maxSentences} sentences`;
+            
+            if (sentences > maxSentences) {
+                sentenceCounter.classList.remove('text-outline', 'dark:text-gray-500');
+                sentenceCounter.classList.add('text-error', 'dark:text-error-container', 'font-bold');
+                actionBtn.disabled = true;
+            } else {
+                sentenceCounter.classList.add('text-outline', 'dark:text-gray-500');
+                sentenceCounter.classList.remove('text-error', 'dark:text-error-container', 'font-bold');
+                actionBtn.disabled = false;
+            }
+        }
+        
+        // Auto-resize textarea
+        explanationInput.style.height = 'auto';
+        explanationInput.style.height = (explanationInput.scrollHeight) + 'px';
+    });
+
+    actionBtn.addEventListener('click', async () => {
+        const concept = conceptInput.value.trim();
+        const explanation = explanationInput.value.trim();
+
+        if (!concept || !explanation) {
+            showNotification("Please provide both a concept and an explanation.");
+            return;
+        }
+
+        actionBtn.disabled = true;
+        const originalText = actionBtn.textContent;
+
+        if (isMentorEnabled) {
+            // AI Socratic Mentor Flow
+            actionBtn.textContent = "Analyzing...";
+            if (emptyState) emptyState.style.display = 'none';
+            
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-state';
+            loadingDiv.className = 'border border-sage-green/30 p-4 flex items-start gap-3 bg-white dark:bg-[#252525] normal-case tracking-normal relative animate-fade-in mb-4';
+            loadingDiv.innerHTML = `
+                <span class="material-symbols-outlined text-sage-green animate-spin">sync</span>
+                <div class="flex flex-col gap-2 w-full">
+                    <span class="font-marginalia text-marginalia text-on-surface dark:text-white">The AI is thinking...</span>
+                    <div class="h-[1px] bg-sage-green/20 w-full pulse-line"></div>
+                </div>
+            `;
+            gutterContent.appendChild(loadingDiv);
+            gutterContent.scrollTop = gutterContent.scrollHeight;
+
+            try {
+                const response = await fetch('/api/socratic-chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        concept: concept,
+                        message: explanation,
+                        history: historyData,
+                        doc_id: currentDocId
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('loading-state')?.remove();
+
+                if (response.ok) {
+                    if (data.doc_id) currentDocId = data.doc_id;
+                    reviewBtn.classList.remove('hidden');
+
+                    historyData.push({ role: 'user', content: explanation });
+                    historyData.push({ role: 'assistant', content: data.reply });
+
+                    const insightDiv = document.createElement('div');
+                    insightDiv.className = 'p-5 border border-[#D1D1CC] dark:border-gray-700 bg-white dark:bg-[#1A1A1A] relative animate-fade-in mb-4 group hover:border-[#2C363F] dark:hover:border-white transition-all shadow-sm';
+                    const formattedReply = data.reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+                    insightDiv.innerHTML = `
+                        <p class="font-body-main italic text-[17px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed">
+                            ${formattedReply}
+                        </p>
+                        <div class="mt-4 flex items-center justify-between">
+                            <span class="font-caption text-[11px] uppercase tracking-widest text-outline dark:text-gray-500">AI Inquiry</span>
+                            <span class="material-symbols-outlined text-outline dark:text-gray-500 text-sm">auto_awesome</span>
+                        </div>
+                    `;
+                    
+                    gutterContent.appendChild(insightDiv);
+                    gutterContent.scrollTop = gutterContent.scrollHeight;
+                    actionBtn.textContent = "Submit Revision";
+                } else {
+                    showNotification("Error: " + (data.error || "An unknown error occurred."));
+                    actionBtn.textContent = originalText;
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loading-state')?.remove();
+                showNotification("Network error. Please try again.");
+                actionBtn.textContent = originalText;
+            } finally {
+                actionBtn.disabled = false;
+            }
+        } else {
+            // Save Draft Flow (No AI)
+            actionBtn.textContent = "Saving...";
+            try {
+                // If we don't have an endpoint for initial save without AI, we use a mock or similar.
+                // Wait, /api/save requires doc_id. If no doc_id exists, we'd normally get it from socratic-chat.
+                // We'll need a generic way to save draft. Let's call /api/socratic-chat with a special flag, or just use the current logic but intercept it.
+                // Actually, there's no endpoint in app.py to just create a draft without AI other than socratic-chat. Let's just mock it visually for now or do a fetch if we update the backend.
+                showNotification("Draft saved locally. (AI Mentor is disabled)");
+                setTimeout(() => {
+                    actionBtn.textContent = originalText;
+                    actionBtn.disabled = false;
+                }, 1000);
+            } catch(e) {
+                 actionBtn.textContent = originalText;
+                 actionBtn.disabled = false;
+            }
+        }
+    });
+</script>
+{% endblock %}

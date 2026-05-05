@@ -142,9 +142,36 @@
             color: #eaeaea;
         }
         
-        /* Smooth page entrance */
+        @view-transition {
+            navigation: auto;
+        }
+        
+        ::view-transition-old(root) {
+            animation: 0.5s cubic-bezier(0.22, 1, 0.36, 1) both fade-out,
+                       0.5s cubic-bezier(0.22, 1, 0.36, 1) both slide-out-left;
+        }
+
+        ::view-transition-new(root) {
+            animation: 0.5s cubic-bezier(0.22, 1, 0.36, 1) both fade-in,
+                       0.5s cubic-bezier(0.22, 1, 0.36, 1) both slide-in-right;
+        }
+
+        @keyframes fade-out {
+            to { opacity: 0; filter: blur(4px); }
+        }
+        @keyframes fade-in {
+            from { opacity: 0; filter: blur(4px); }
+        }
+        @keyframes slide-out-left {
+            to { transform: translateX(-15%) scale(0.96); }
+        }
+        @keyframes slide-in-right {
+            from { transform: translateX(15%) scale(1.04); }
+        }
+
+        /* Smooth page entrance (Fallback) */
         main {
-            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         .stagger-1 { animation-delay: 0.1s; }
@@ -224,8 +251,22 @@
         }
     </style>
     {% block head %}{% endblock %}
+    
+    <script>
+        // Initialize theme immediately to prevent FOUC
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
+        } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
+        }
+    </script>
 </head>
 <body class="antialiased min-h-screen relative flex flex-col">
+    <meta name="view-transition" content="same-origin" />
+
     {% if session.get('user_id') %}
     <!-- TopAppBar -->
     <header class="fixed top-0 w-full z-50 flex justify-between items-center px-12 h-20 bg-[#FDFCFB] dark:bg-[#1A1A1A] text-[#2C363F] dark:text-[#EAEAEA] font-serif font-normal text-lg tracking-tight border-b border-[#2C363F] dark:border-[#D1D1CC] transition-colors">
@@ -236,14 +277,14 @@
             <a class="{% if request.path == '/review' %}text-[#2C363F] dark:text-white border-b-2 border-[#2C363F] dark:border-white{% else %}text-[#D1D1CC] dark:text-gray-500{% endif %} pb-1 hover:text-[#2C363F] dark:hover:text-white transition-colors link-underline" href="/review">Library</a>
         </nav>
         <div class="flex space-x-6 items-center">
-            <button id="theme-toggle" aria-label="settings" class="hover:text-[#2C363F] dark:hover:text-white transition-all opacity-70 hover:opacity-100 hover:rotate-12 transform">
+            <button id="theme-toggle" aria-label="settings" class="flex items-center justify-center hover:text-[#2C363F] dark:hover:text-white transition-all opacity-70 hover:opacity-100 hover:rotate-12 transform">
                 <span class="material-symbols-outlined">contrast</span>
             </button>
-            <div class="flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity">
-                <span class="material-symbols-outlined text-base">account_circle</span>
-                <span class="text-sm font-sans uppercase tracking-widest">{{ session.get('username') }}</span>
-            </div>
-            <button aria-label="logout" class="hover:text-[#2C363F] dark:hover:text-white transition-all opacity-70 hover:opacity-100 hover:scale-110 transform" onclick="window.location.href='/logout'">
+            <button class="flex items-center justify-center gap-2 opacity-70 hover:opacity-100 hover:text-[#2C363F] dark:hover:text-white transition-all cursor-pointer" onclick="window.location.href='/settings'">
+                <span class="material-symbols-outlined">account_circle</span>
+                <span class="text-lg font-sans uppercase tracking-widest">{{ session.get('username') }}</span>
+            </button>
+            <button aria-label="logout" class="flex items-center justify-center hover:text-[#2C363F] dark:hover:text-white transition-all opacity-70 hover:opacity-100 hover:scale-110 transform" onclick="window.location.href='/logout'">
                 <span class="material-symbols-outlined">logout</span>
             </button>
         </div>
@@ -315,13 +356,7 @@
             });
         }
 
-        // Initialize theme
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            updateTheme(true);
-        } else {
-            updateTheme(false);
-        }
+
     </script>
     {% block scripts %}{% endblock %}
 </body>
