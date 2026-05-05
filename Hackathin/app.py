@@ -6,7 +6,7 @@ import google.generativeai as genai
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Configure Gemini API
-genai.configure(api_key=os.environ.get("GEMINI_API_KEY", "AIzaSyDP4Mb6IuHNl1DQOKF80G2IdF-Ixd5Keng"))
+genai.configure(api_key=os.environ.get("GEMINI_API_KEY", ""))
 
 # Initialize Flask app, pointing template and static folders to 'Google Stitch'
 app = Flask(__name__, template_folder='Google Stitch', static_folder='Google Stitch')
