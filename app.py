@@ -218,6 +218,10 @@ Act like a curious, slightly skeptical student.
 Ask layered follow-up questions like: edge cases, 'What if' scenarios, counterexamples, real-world applications.
 Detect logical fallacies (circular reasoning, overgeneralizations, missing causal links, contradictions, vague terms) and challenge the user when these appear. Ask clarifying or corrective questions instead of directly giving answers.
 After several interaction turns, summarize what the user understands well, what is unclear, and suggest specific improvements.
+
+IMPORTANT: You MUST return a valid JSON object with EXACTLY two keys:
+1. "main_question": A single, concise question summarizing your main inquiry or challenge (1-2 sentences max).
+2. "full_response": Your complete response, including any context, observations, and the question itself. Format using Markdown and LaTeX (e.g. $dx/dt$).
 """
 
     db = get_db()
@@ -239,7 +243,8 @@ After several interaction turns, summarize what the user understands well, what 
             payload = {
                 "model": local_model_name,
                 "messages": messages,
-                "stream": False
+                "stream": False,
+                "format": "json"
             }
             req = urllib.request.Request(ollama_url, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'})
             with urllib.request.urlopen(req) as response:
@@ -251,7 +256,8 @@ After several interaction turns, summarize what the user understands well, what 
 
             model = genai.GenerativeModel(
                 model_name="gemini-2.0-flash",
-                system_instruction=system_instruction
+                system_instruction=system_instruction,
+                generation_config={"response_mime_type": "application/json"}
             )
             
             formatted_history = []
@@ -265,7 +271,7 @@ After several interaction turns, summarize what the user understands well, what 
             
     except Exception as e:
         print(f"Error calling AI: {e}")
-        return jsonify({"error": str(e), "reply": f"Error calling AI: {str(e)}"}), 500
+        return jsonify({"error": str(e), "reply": f"Error calling AI: {str(e)}", "main_question": "Error"}), 500
         
     try:
         doc_id = data.get('doc_id')
@@ -277,10 +283,44 @@ After several interaction turns, summarize what the user understands well, what 
             db.execute("UPDATE documents SET content = ? WHERE id = ? AND user_id = ?", (message, doc_id, session['user_id']))
             db.commit()
             
-        db.execute("INSERT INTO insights (document_id, content) VALUES (?, ?)", (doc_id, reply_text))
+        # Parse JSON reply
+        try:
+            import re
+            cleaned_reply = reply_text.strip()
+            if cleaned_reply.startswith("```json"):
+                cleaned_reply = cleaned_reply[7:-3]
+            elif cleaned_reply.startswith("```"):
+                cleaned_reply = cleaned_reply[3:-3]
+            
+            try:
+                parsed = json.loads(cleaned_reply)
+                main_question = parsed.get("main_question", "Question")
+                full_response = parsed.get("full_response", "")
+                if not full_response:
+                    full_response = main_question
+            except Exception as parse_err:
+                print(f"Error parsing JSON from AI: {parse_err}")
+                # Use regex as fallback for hallucinated models
+                mq_match = re.search(r'"main_question"\s*:\s*"([^"]+)"', cleaned_reply)
+                fr_match = re.search(r'"full_response"\s*:\s*"([^"]+)"', cleaned_reply)
+                
+                main_question = mq_match.group(1) if mq_match else "Follow-up Question"
+                full_response = fr_match.group(1) if fr_match else cleaned_reply
+                
+                # Clean up if it's still spitting raw JSON text
+                if full_response.startswith('{') or '"main_question"' in full_response:
+                    full_response = re.sub(r'\{\s*"main_question"\s*:\s*"[^"]*",?\s*', '', full_response)
+                    full_response = full_response.replace('"full_response":', '').strip(' "}\n')
+                    full_response = full_response.replace('"', '')
+
+        except Exception as e:
+            main_question = "Question"
+            full_response = "I encountered an error formulating my response. Please try again."
+            
+        db.execute("INSERT INTO insights (document_id, content) VALUES (?, ?)", (doc_id, full_response))
         db.commit()
         
-        return jsonify({"reply": reply_text, "status": "success", "doc_id": doc_id})
+        return jsonify({"reply": full_response, "main_question": main_question, "status": "success", "doc_id": doc_id})
     except Exception as db_err:
         print(f"Database error: {db_err}")
         return jsonify({"error": str(db_err)}), 500

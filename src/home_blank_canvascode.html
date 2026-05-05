@@ -18,8 +18,9 @@
                placeholder="Name the concept..." 
                type="text"/>
         <textarea id="explanation-input" 
-                  class="w-full flex-1 bg-transparent border-none p-0 font-body-main text-body-main text-on-surface dark:text-gray-300 placeholder:text-outline-variant focus:ring-0" 
+                  class="w-full min-h-[150px] bg-transparent border-none p-0 font-body-main text-body-main text-on-surface dark:text-gray-300 placeholder:text-outline-variant focus:ring-0" 
                   placeholder="Explain it simply..."></textarea>
+        <div id="main-response-area" class="flex flex-col gap-6 mt-8 mb-8 pb-8"></div>
     </section>
     
     <footer class="mt-auto pb-24">
@@ -185,13 +186,14 @@
                     historyData.push({ role: 'user', content: explanation });
                     historyData.push({ role: 'assistant', content: data.reply });
 
+                    // Main question in the gutter
                     const insightDiv = document.createElement('div');
                     insightDiv.className = 'p-5 border border-[#D1D1CC] dark:border-gray-700 bg-white dark:bg-[#1A1A1A] relative animate-fade-in mb-4 group hover:border-[#2C363F] dark:hover:border-white transition-all shadow-sm';
-                    const formattedReply = data.reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    const formattedQuestion = (data.main_question || data.reply).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
                     insightDiv.innerHTML = `
                         <p class="font-body-main italic text-[17px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed">
-                            ${formattedReply}
+                            ${formattedQuestion}
                         </p>
                         <div class="mt-4 flex items-center justify-between">
                             <span class="font-caption text-[11px] uppercase tracking-widest text-outline dark:text-gray-500">AI Inquiry</span>
@@ -201,6 +203,28 @@
                     
                     gutterContent.appendChild(insightDiv);
                     gutterContent.scrollTop = gutterContent.scrollHeight;
+
+                    // Full response in the main area
+                    const responseDiv = document.createElement('div');
+                    responseDiv.className = 'p-6 bg-surface-container-lowest dark:bg-[#252525] border border-[#D1D1CC] dark:border-gray-700 shadow-sm animate-fade-in rounded-sm';
+                    const formattedReply = data.reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    
+                    responseDiv.innerHTML = `
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="material-symbols-outlined text-sage-green text-sm">auto_awesome</span>
+                            <span class="font-caption text-[11px] uppercase tracking-widest text-outline dark:text-gray-500">AI Mentor</span>
+                        </div>
+                        <p class="font-body-main text-[18px] text-[#2C363F] dark:text-[#EAEAEA] leading-relaxed">
+                            ${formattedReply}
+                        </p>
+                    `;
+                    document.getElementById('main-response-area').appendChild(responseDiv);
+                    
+                    // Trigger MathJax typesetting for new LaTeX content
+                    if (window.MathJax) {
+                        MathJax.typesetPromise([insightDiv, responseDiv]).catch((err) => console.log('MathJax error: ', err));
+                    }
+
                     actionBtn.textContent = "Submit Revision";
                 } else {
                     showNotification("Error: " + (data.error || "An unknown error occurred."));
