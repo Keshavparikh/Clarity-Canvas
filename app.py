@@ -4,12 +4,14 @@ import sqlite3
 from contextlib import closing
 import google.generativeai as genai
 from werkzeug.security import generate_password_hash, check_password_hash
+import urllib.request
+import json
 
 # Configure Gemini API
-genai.configure(api_key=os.environ.get("GEMINI_API_KEY", ""))
+genai.configure(api_key=os.environ.get("GEMINI_API_KEY", "AIzaSyCDW9K3XwGlQAJZaF2EuQTJebmg7pIiQhw"))
 
 # Initialize Flask app, pointing template and static folders to 'Google Stitch'
-app = Flask(__name__, template_folder='Google Stitch', static_folder='Google Stitch')
+app = Flask(__name__, template_folder='src', static_folder='src')
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "super-secret-key-for-clarity-canvas")
 
 DATABASE = 'clarity_canvas.db'
@@ -50,6 +52,19 @@ def init_db():
         columns = [info[1] for info in cursor.fetchall()]
         if 'user_id' not in columns:
             db.execute("ALTER TABLE documents ADD COLUMN user_id INTEGER REFERENCES users(id)")
+            
+        cursor = db.execute("PRAGMA table_info(users)")
+        user_columns = [info[1] for info in cursor.fetchall()]
+        if 'api_key' not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN api_key TEXT")
+        if 'ai_provider' not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN ai_provider TEXT DEFAULT 'gemini'")
+        if 'local_model_name' not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN local_model_name TEXT DEFAULT 'gemma4:26b'")
+        if 'drafting_constraint' not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN drafting_constraint TEXT DEFAULT 'strict'")
+        if 'socratic_mentor_enabled' not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN socratic_mentor_enabled INTEGER DEFAULT 1")
             
         db.commit()
 
@@ -100,7 +115,11 @@ def logout():
 def home():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-    return render_template('home_blank_canvascode.html')
+    db = get_db()
+    user = db.execute("SELECT drafting_constraint, socratic_mentor_enabled FROM users WHERE id = ?", (session['user_id'],)).fetchone()
+    constraint = user['drafting_constraint'] if user and user['drafting_constraint'] else 'strict'
+    mentor_enabled = user['socratic_mentor_enabled'] if user and user['socratic_mentor_enabled'] is not None else 1
+    return render_template('home_blank_canvascode.html', constraint=constraint, mentor_enabled=mentor_enabled)
 
 @app.route('/active')
 def active():
@@ -147,15 +166,39 @@ def review_doc(doc_id):
     insights = db.execute('SELECT * FROM insights WHERE document_id = ? ORDER BY created_at ASC', (doc_id,)).fetchall()
     return render_template('review_marginaliacode.html', doc=doc, insights=insights)
 
-@app.route('/settings')
+@app.route('/settings', methods=['GET', 'POST'])
 def settings():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-    return render_template('settingscode.html')
+        
+    db = get_db()
+    if request.method == 'POST':
+        api_key = request.form.get('api_key')
+        ai_provider = request.form.get('ai_provider', 'gemini')
+        local_model_name = request.form.get('local_model_name', 'gemma4:26b')
+        drafting_constraint = request.form.get('constraint', 'strict')
+        socratic_mentor_enabled = 1 if request.form.get('socratic_mentor') == '1' else 0
+        
+        db.execute("UPDATE users SET api_key = ?, ai_provider = ?, local_model_name = ?, drafting_constraint = ?, socratic_mentor_enabled = ? WHERE id = ?", 
+                   (api_key, ai_provider, local_model_name, drafting_constraint, socratic_mentor_enabled, session['user_id']))
+        db.commit()
+        return redirect(url_for('settings', updated=True))
+        
+    user = db.execute("SELECT api_key, ai_provider, local_model_name, drafting_constraint, socratic_mentor_enabled FROM users WHERE id = ?", (session['user_id'],)).fetchone()
+    current_api_key = user['api_key'] if user and user['api_key'] else ""
+    current_ai_provider = user['ai_provider'] if user and user['ai_provider'] else "gemini"
+    current_local_model = user['local_model_name'] if user and user['local_model_name'] else "gemma4:26b"
+    current_constraint = user['drafting_constraint'] if user and user['drafting_constraint'] else "strict"
+    current_mentor = user['socratic_mentor_enabled'] if user and user['socratic_mentor_enabled'] is not None else 1
+    
+    return render_template('settingscode.html', current_api_key=current_api_key, current_ai_provider=current_ai_provider, current_local_model=current_local_model, current_constraint=current_constraint, current_mentor=current_mentor)
 
 # API Endpoints for future frontend integration
 @app.route('/api/socratic-chat', methods=['POST'])
 def socratic_chat():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+
     data = request.get_json()
     if not data or 'message' not in data:
         return jsonify({"error": "No message provided"}), 400
@@ -177,30 +220,54 @@ Detect logical fallacies (circular reasoning, overgeneralizations, missing causa
 After several interaction turns, summarize what the user understands well, what is unclear, and suggest specific improvements.
 """
 
+    db = get_db()
+
     try:
-        model = genai.GenerativeModel(
-            model_name="gemini-2.0-flash",
-            system_instruction=system_instruction
-        )
+        user = db.execute("SELECT api_key, ai_provider, local_model_name FROM users WHERE id = ?", (session['user_id'],)).fetchone()
+        api_key = user['api_key'] if user and user['api_key'] else os.environ.get("GEMINI_API_KEY")
+        ai_provider = user['ai_provider'] if user and user['ai_provider'] else "gemini"
+        local_model_name = user['local_model_name'] if user and user['local_model_name'] else "gemma4:26b"
         
-        formatted_history = []
-        for msg in history:
-            role = "user" if msg['role'] == "user" else "model"
-            formatted_history.append({"role": role, "parts": [msg['content']]})
+        if ai_provider == 'local':
+            ollama_url = "http://localhost:11434/api/chat"
+            messages = [{"role": "system", "content": system_instruction}]
+            for msg in history:
+                role = "user" if msg['role'] == "user" else "assistant"
+                messages.append({"role": role, "content": msg['content']})
+            messages.append({"role": "user", "content": message})
             
-        chat = model.start_chat(history=formatted_history)
-        response = chat.send_message(message)
-        reply_text = response.text
-        
+            payload = {
+                "model": local_model_name,
+                "messages": messages,
+                "stream": False
+            }
+            req = urllib.request.Request(ollama_url, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req) as response:
+                result = json.loads(response.read().decode('utf-8'))
+                reply_text = result.get('message', {}).get('content', '')
+        else:
+            if api_key:
+                genai.configure(api_key=api_key)
+
+            model = genai.GenerativeModel(
+                model_name="gemini-2.0-flash",
+                system_instruction=system_instruction
+            )
+            
+            formatted_history = []
+            for msg in history:
+                role = "user" if msg['role'] == "user" else "model"
+                formatted_history.append({"role": role, "parts": [msg['content']]})
+                
+            chat = model.start_chat(history=formatted_history)
+            response = chat.send_message(message)
+            reply_text = response.text
+            
     except Exception as e:
-        print(f"Error calling Gemini (falling back to mock): {e}")
-        reply_text = "This is a mock AI insight because the API key quota was exceeded. I notice your explanation is quite brief. Could you expand on the theoretical underpinnings?"
+        print(f"Error calling AI: {e}")
+        return jsonify({"error": str(e), "reply": f"Error calling AI: {str(e)}"}), 500
         
     try:
-        if 'user_id' not in session:
-            return jsonify({"error": "Unauthorized"}), 401
-            
-        db = get_db()
         doc_id = data.get('doc_id')
         if not doc_id:
             cursor = db.execute("INSERT INTO documents (user_id, concept, content, status) VALUES (?, ?, ?, 'draft')", (session['user_id'], concept, message))
@@ -220,15 +287,58 @@ After several interaction turns, summarize what the user understands well, what 
 
 @app.route('/api/analyze', methods=['POST'])
 def analyze_text():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+        
     data = request.get_json()
     if not data or 'text' not in data:
         return jsonify({"error": "No text provided"}), 400
     
     text = data['text']
-    insights = [
-        {"type": "suggestion", "content": "Consider making this more concise."},
-        {"type": "insight", "content": "The tone is very professional."}
-    ]
+    
+    db = get_db()
+    try:
+        user = db.execute("SELECT api_key, ai_provider, local_model_name FROM users WHERE id = ?", (session['user_id'],)).fetchone()
+        api_key = user['api_key'] if user and user['api_key'] else os.environ.get("GEMINI_API_KEY")
+        ai_provider = user['ai_provider'] if user and user['ai_provider'] else "gemini"
+        local_model_name = user['local_model_name'] if user and user['local_model_name'] else "gemma4:26b"
+        
+        prompt = f"Analyze this text and provide two short insights (one suggestion, one observation). Format as JSON list of objects with 'type' ('suggestion' or 'insight') and 'content'. Text: {text}"
+        
+        if ai_provider == 'local':
+            ollama_url = "http://localhost:11434/api/generate"
+            payload = {
+                "model": local_model_name,
+                "prompt": prompt,
+                "stream": False,
+                "format": "json"
+            }
+            req = urllib.request.Request(ollama_url, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req) as response:
+                result = json.loads(response.read().decode('utf-8'))
+                response_text = result.get('response', '[]')
+        else:
+            if api_key:
+                genai.configure(api_key=api_key)
+                
+            model = genai.GenerativeModel("gemini-2.0-flash")
+            response = model.generate_content(prompt)
+            response_text = response.text
+            
+        import json
+        result = response_text.strip()
+        if result.startswith("```json"):
+            result = result[7:-3]
+        elif result.startswith("```"):
+            result = result[3:-3]
+        insights = json.loads(result.strip())
+    except Exception as e:
+        print(f"Error calling AI in analyze: {e}")
+        insights = [
+            {"type": "suggestion", "content": "Consider making this more concise. (Mock)"},
+            {"type": "insight", "content": f"Failed to reach AI: {str(e)}"}
+        ]
+        
     return jsonify({"insights": insights, "status": "success"})
 
 @app.route('/api/save', methods=['POST'])
